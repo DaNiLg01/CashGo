@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/di/service_locator.dart'; // ✅ DI
-import '../../domain/entities/expense.dart'; // ✅ Domain Entity
-import '../../domain/repositories/expense_repository.dart'; // ✅ Domain Interface
+import '../../../../core/di/service_locator.dart';
+import '../../domain/entities/expense.dart';
+import '../../domain/repositories/expense_repository.dart';
 import '../../data/models/filter_criteria.dart';
 import '../../../categories/data/category.dart';
 import '../../../categories/data/category_service.dart';
 import '../widgets/expense_item.dart';
 import 'add_expense_screen.dart';
 import '../../../filters/presentation/filters_screen.dart';
+import 'package:intl/intl.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -34,28 +35,21 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      // ✅ Используем Repository через getIt
       final expenses = await getIt<ExpenseRepository>().getExpenses();
       final categories = await CategoryService.loadCategories();
       setState(() {
         _expenses = expenses;
         _categories = categories;
-        _isLoading = false;
       });
     } catch (e) {
-      setState(() => _isLoading = false);
-    }
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Данные загружены'), backgroundColor: Colors.green),
-      );
+      debugPrint('Ошибка загрузки: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   void _applyFilters(FilterCriteria criteria) {
-    setState(() {
-      _filterCriteria = criteria;
-    });
+    setState(() => _filterCriteria = criteria);
   }
 
   List<Expense> get _filteredExpenses {
@@ -66,7 +60,6 @@ class _HomeScreenState extends State<HomeScreen> {
               (c) => c.id == e.categoryId.toString(),
           orElse: () => Category(id: '0', name: 'Неизвестно', iconCode: 'more_horiz', colorValue: 0xFF9E9E9E),
         );
-
         if (!e.title.toLowerCase().contains(query) &&
             !e.description.toLowerCase().contains(query) &&
             !AppStrings.translateCategory(cat.name).toLowerCase().contains(query) &&
@@ -74,40 +67,62 @@ class _HomeScreenState extends State<HomeScreen> {
           return false;
         }
       }
-
       if (_filterCriteria.startDate != null && e.date.isBefore(_filterCriteria.startDate!)) return false;
       if (_filterCriteria.endDate != null && e.date.isAfter(_filterCriteria.endDate!.add(const Duration(days: 1)))) return false;
       if (_filterCriteria.categoryIds.isNotEmpty && !_filterCriteria.categoryIds.contains(e.categoryId)) return false;
       if (_filterCriteria.minAmount != null && e.amount < _filterCriteria.minAmount!) return false;
       if (_filterCriteria.maxAmount != null && e.amount > _filterCriteria.maxAmount!) return false;
-
       return true;
-    }).toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+    }).toList()..sort((a, b) => b.date.compareTo(a.date));
   }
 
-  Future<void> _addExpense(Expense expense) async {
-    // ✅ Используем Repository через getIt
-    await getIt<ExpenseRepository>().addExpense(expense);
-    _loadData();
+  // ✅ TC-24: заголовок для группы по дате
+  String _getDateHeader(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final target = DateTime(date.year, date.month, date.day);
+
+    if (target == today) return AppStrings.tr('today');
+    if (target == yesterday) return AppStrings.tr('yesterday');
+    return DateFormat('dd.MM.yyyy').format(target);
   }
 
-  Future<void> _updateExpense(Expense expense) async {
-    // ✅ Используем Repository через getIt
-    await getIt<ExpenseRepository>().updateExpense(expense);
-    _loadData();
-  }
+  // ✅ TC-03: надёжное удаление
+  Future<void> _openExpense(Expense expense) async {
+    final result = await Navigator.push<Object?>(
+      context,
+      MaterialPageRoute(builder: (context) => AddExpenseScreen(expense: expense)),
+    );
 
-  Future<void> _deleteExpense(String id) async {
-    // ✅ Используем Repository через getIt
-    await getIt<ExpenseRepository>().deleteExpense(id);
-    _loadData();
+    if (result == null) return;
+
+    if (result is String && result == 'DELETE') {
+      // ✅ Явно удаляем и ждём завершения
+      await getIt<ExpenseRepository>().deleteExpense(expense.id);
+      _loadData();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppStrings.tr('expenseDeleted')), backgroundColor: Colors.green),
+        );
+      }
+    } else if (result is Expense) {
+      await getIt<ExpenseRepository>().updateExpense(result);
+      _loadData();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // ✅ Группировка по датам (TC-24)
+    final filtered = _filteredExpenses;
+    final grouped = <String, List<Expense>>{};
+    for (final e in filtered) {
+      grouped.putIfAbsent(_getDateHeader(e.date), () => []).add(e);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -148,46 +163,49 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           Expanded(
-            child: _filteredExpenses.isEmpty
+            child: filtered.isEmpty
                 ? Center(child: Text(AppStrings.tr('noExpenses'), style: TextStyle(color: colorScheme.onSurfaceVariant)))
-                : ListView.builder(
+                : ListView(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _filteredExpenses.length,
-              itemBuilder: (context, index) {
-                final expense = _filteredExpenses[index];
-                final category = _categories.firstWhere(
-                      (c) => c.id == expense.categoryId.toString(),
-                  orElse: () => Category(id: '0', name: 'Неизвестно', iconCode: 'more_horiz', colorValue: 0xFF9E9E9E),
-                );
-
-                return GestureDetector(
-                  onTap: () async {
-                    final result = await Navigator.push<Expense>(
-                      context,
-                      MaterialPageRoute(builder: (context) => AddExpenseScreen(expense: expense)),
+              children: [
+                for (final group in grouped.entries) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      group.key,
+                      style: TextStyle(
+                        color: colorScheme.onSurfaceVariant,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  ...group.value.map((expense) {
+                    final category = _categories.firstWhere(
+                          (c) => c.id == expense.categoryId.toString(),
+                      orElse: () => Category(id: '0', name: 'Неизвестно', iconCode: 'more_horiz', colorValue: 0xFF9E9E9E),
                     );
-                    if (result != null) {
-                      if (result == 'DELETE' as dynamic) {
-                        _deleteExpense(expense.id);
-                      } else {
-                        _updateExpense(result);
-                      }
-                    }
-                  },
-                  child: ExpenseItem(expense: expense, category: category),
-                );
-              },
+                    return GestureDetector(
+                      onTap: () => _openExpense(expense),
+                      child: ExpenseItem(expense: expense, category: category),
+                    );
+                  }),
+                ],
+              ],
             ),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          final result = await Navigator.push<Expense>(
+          final result = await Navigator.push<Object?>(
             context,
             MaterialPageRoute(builder: (context) => const AddExpenseScreen()),
           );
-          if (result != null) _addExpense(result);
+          if (result is Expense) {
+            await getIt<ExpenseRepository>().addExpense(result);
+            _loadData();
+          }
         },
         child: const Icon(Icons.add),
       ),

@@ -1,20 +1,28 @@
 /// Базовый класс для всех исключений приложения
 class AppException implements Exception {
   final String message;
-  final String? code;
+  final String code;
 
-  AppException(this.message, [this.code]);
+  const AppException(this.message, {this.code = 'UNKNOWN'});
 
   @override
   String toString() => 'AppException: $message (Code: $code)';
 }
 
-/// Исключение, связанное с ошибкой базы данных
+/// Исключение при работе с базой данных
 class DatabaseException extends AppException {
-  DatabaseException(String message) : super(message, 'DB_ERROR');
+  const DatabaseException(String message)
+      : super(message, code: 'DB_ERROR');
 }
 
-/// Исключение, связанное с сетью (на будущее, если добавим синхронизацию)
+/// ✅ НОВОЕ: Исключение валидации данных (для Use Cases)
+class ValidationException extends AppException {
+  const ValidationException(String message)
+      : super(message, code: 'VALIDATION_ERROR');
+}
+
+/// Исключение сети
 class NetworkException extends AppException {
-  NetworkException(String message) : super(message, 'NETWORK_ERROR');
+  const NetworkException(String message)
+      : super(message, code: 'NETWORK_ERROR');
 }

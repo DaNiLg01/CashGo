@@ -1,8 +1,6 @@
 import 'package:intl/intl.dart';
-import '../../expenses/domain/entities/expense.dart'; // ✅ ИМПОРТ ИЗ DOMAIN
-import '../../expenses/data/services/storage_service.dart';
+import '../../expenses/domain/entities/expense.dart';
 import '../../categories/data/category.dart';
-import '../../categories/data/category_service.dart';
 
 class CategoryStats {
   final String categoryName;
@@ -31,9 +29,13 @@ class DailyStats {
 }
 
 class StatsService {
-  static Future<List<CategoryStats>> getCategoryStats(List<Expense> expenses, DateTime? start, DateTime? end) async {
-    final categories = await CategoryService.loadCategories();
-
+  // ✅ ТЕПЕРЬ принимает категории как параметр — не зависит от БД
+  static Future<List<CategoryStats>> getCategoryStats(
+      List<Expense> expenses,
+      List<Category> categories,
+      DateTime? start,
+      DateTime? end,
+      ) async {
     final filtered = expenses.where((e) {
       if (start != null && e.date.isBefore(start)) return false;
       if (end != null && e.date.isAfter(end.add(const Duration(days: 1)))) return false;
@@ -74,7 +76,11 @@ class StatsService {
     return statsMap.values.toList()..sort((a, b) => b.totalAmount.compareTo(a.totalAmount));
   }
 
-  static Future<List<DailyStats>> getDailyStats(List<Expense> expenses, DateTime? start, DateTime? end) async {
+  static Future<List<DailyStats>> getDailyStats(
+      List<Expense> expenses,
+      DateTime? start,
+      DateTime? end,
+      ) async {
     final filtered = expenses.where((e) {
       if (start != null && e.date.isBefore(start)) return false;
       if (end != null && e.date.isAfter(end.add(const Duration(days: 1)))) return false;
