@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../domain/entities/expense.dart'; // ✅ ИМПОРТИРУЕМ DOMAIN ENTITY
+import '../../../../core/utils/icon_extension.dart'; // ✅ Добавляем импорт extension
+import '../../domain/entities/expense.dart';
 import '../../../categories/data/category.dart';
 
 class ExpenseItem extends StatelessWidget {
@@ -31,7 +32,11 @@ class ExpenseItem extends StatelessWidget {
             color: category.color.withOpacity(0.2),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(category.iconData, color: category.color, size: 24),
+          child: Icon(
+            category.iconCode.toIconData, // ✅ Теперь напрямую через extension
+            color: category.color,
+            size: 24,
+          ),
         ),
         title: Text(
           expense.title,

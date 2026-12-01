@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/di/service_locator.dart'; // ✅ DI
+import '../../../../core/utils/icon_extension.dart'; // ✅ Extension для иконок
 import '../../domain/entities/expense.dart'; // ✅ Domain Entity
 import '../../../categories/data/category.dart';
 import '../../../categories/data/category_service.dart';
@@ -175,7 +176,14 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                                 decoration: BoxDecoration(color: isSelected ? Color(category.colorValue) : colorScheme.surface, border: Border.all(color: isSelected ? Color(category.colorValue) : colorScheme.onSurfaceVariant.withOpacity(0.5), width: isSelected ? 2 : 1), borderRadius: BorderRadius.circular(20)),
-                                child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(category.iconData, size: 18, color: isSelected ? Colors.white : colorScheme.onSurface), const SizedBox(width: 6), Text(AppStrings.translateCategory(category.name), style: TextStyle(color: isSelected ? Colors.white : colorScheme.onSurface, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal))]),
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Icon(category.iconCode.toIconData, size: 18, color: isSelected ? Colors.white : colorScheme.onSurface),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    AppStrings.translateCategory(category.name),
+                                    style: TextStyle(color: isSelected ? Colors.white : colorScheme.onSurface, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal),
+                                  ),
+                                ]),
                               ),
                             );
                           }).toList(),

@@ -21,11 +21,11 @@ class DriftExpenses extends Table {
   TextColumn get description => text().withDefault(const Constant(''))();
   RealColumn get amount => real()();
 
-  // ✅ Возвращаем старое поле, чтобы Drift знал о его существовании в БД.
+  // Возвращаем старое поле, чтобы Drift знал о его существовании в БД.
   // Делаем nullable, чтобы избежать конфликтов при миграции.
   TextColumn get categoryName => text().nullable()();
 
-  // ✅ Новое поле с внешним ключом (Foreign Key)
+  // Новое поле с внешним ключом (Foreign Key)
   IntColumn get categoryId => integer().nullable().references(DriftCategories, #id)();
 
   DateTimeColumn get date => dateTime()();
@@ -37,7 +37,11 @@ class DriftExpenses extends Table {
 // ===== БАЗА ДАННЫХ =====
 @DriftDatabase(tables: [DriftCategories, DriftExpenses])
 class AppDatabase extends _$AppDatabase {
+  // Обычный конструктор (для приложения)
   AppDatabase() : super(_openConnection());
+
+  // ✅ НОВЫЙ: конструктор для тестов (in-memory, без path_provider)
+  AppDatabase.forTesting(super.executor);
 
   @override
   int get schemaVersion => 3;

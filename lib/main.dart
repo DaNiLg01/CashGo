@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/theme/theme_service.dart';
 import 'core/utils/settings_service.dart';
 import 'core/theme/app_colors.dart';
-import 'core/di/service_locator.dart'; // ✅ Импортируем наш DI
+import 'core/di/service_locator.dart';
 import 'main_shell.dart';
 
 final ValueNotifier<Locale> appLocaleNotifier = ValueNotifier(const Locale('ru'));
@@ -13,7 +12,7 @@ void main() async {
   // 1. Инициализация Flutter
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 2. ✅ НАСТРОЙКА DEPENDENCY INJECTION (вместо ручного init)
+  // 2. НАСТРОЙКА DEPENDENCY INJECTION
   await setupServiceLocator();
 
   // 3. Загрузка пользовательских настроек
@@ -54,34 +53,19 @@ class _ExpenseAppState extends State<ExpenseApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Locale>(
-      valueListenable: appLocaleNotifier,
-      builder: (context, locale, child) {
-        return ValueListenableBuilder<String>(
-          valueListenable: appCurrencyNotifier,
-          builder: (context, currency, child) {
-            return AnimatedTheme(
-              data: _getTheme(),
-              duration: const Duration(milliseconds: 500),
-              curve: Curves.easeInOut,
-              child: MaterialApp(
-                title: 'Учёт расходов',
-                debugShowCheckedModeBanner: false,
-                locale: locale,
-                supportedLocales: const [
-                  Locale('ru', 'RU'),
-                  Locale('en', 'US'),
-                ],
-                localizationsDelegates: const [
-                  GlobalMaterialLocalizations.delegate,
-                  GlobalWidgetsLocalizations.delegate,
-                  GlobalCupertinoLocalizations.delegate,
-                ],
-                theme: _getTheme(),
-                home: MainShell(onThemeChanged: toggleTheme),
-              ),
-            );
-          },
+    return ValueListenableBuilder<String>(
+      valueListenable: appCurrencyNotifier,
+      builder: (context, currency, child) {
+        return AnimatedTheme(
+          data: _getTheme(),
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+          child: MaterialApp(
+            title: 'Учёт расходов',
+            debugShowCheckedModeBanner: false,
+            theme: _getTheme(),
+            home: MainShell(onThemeChanged: toggleTheme),
+          ),
         );
       },
     );

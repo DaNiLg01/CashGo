@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/icon_extension.dart'; // ✅ Extension
 import '../data/category.dart';
 
 class CategoryFormDialog extends StatefulWidget {
@@ -15,24 +16,14 @@ class CategoryFormDialog extends StatefulWidget {
 class _CategoryFormDialogState extends State<CategoryFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
-  late IconData _selectedIcon;
+  late String _selectedIconCode; // ✅ Теперь храним строку, не IconData
   late int _selectedColorValue;
-
-  final List<IconData> _availableIcons = [
-    Icons.restaurant, Icons.directions_car, Icons.shopping_bag,
-    Icons.movie, Icons.favorite, Icons.more_horiz, Icons.shopping_cart, Icons.flight, Icons.home
-  ];
-
-  final List<int> _availableColors = [
-    0xFF3D5A80, 0xFF4CAF50, 0xFF9C27B0, 0xFFFF5722,
-    0xFF00BCD4, 0xFF9E9E9E, 0xFFE91E63, 0xFFFFC107
-  ];
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.category?.name ?? '');
-    _selectedIcon = widget.category?.iconData ?? Icons.category;
+    _selectedIconCode = widget.category?.iconCode ?? 'category'; // ✅
     _selectedColorValue = widget.category?.colorValue ?? 0xFF3D5A80;
   }
 
@@ -45,22 +36,10 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
   void _save() {
     if (!_formKey.currentState!.validate()) return;
 
-    // Простое преобразование иконки в строку для сохранения
-    String iconCode = 'category';
-    if (_selectedIcon == Icons.restaurant) iconCode = 'restaurant';
-    else if (_selectedIcon == Icons.directions_car) iconCode = 'directions_car';
-    else if (_selectedIcon == Icons.shopping_bag) iconCode = 'shopping_bag';
-    else if (_selectedIcon == Icons.movie) iconCode = 'movie';
-    else if (_selectedIcon == Icons.favorite) iconCode = 'favorite';
-    else if (_selectedIcon == Icons.more_horiz) iconCode = 'more_horiz';
-    else if (_selectedIcon == Icons.shopping_cart) iconCode = 'shopping_cart';
-    else if (_selectedIcon == Icons.flight) iconCode = 'flight';
-    else if (_selectedIcon == Icons.home) iconCode = 'home';
-
     final newCategory = Category(
       id: widget.category?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       name: _nameController.text.trim(),
-      iconCode: iconCode,
+      iconCode: _selectedIconCode, // ✅ Просто строка
       colorValue: _selectedColorValue,
     );
 
@@ -83,7 +62,6 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Заголовок с гарантированной видимостью
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -92,7 +70,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppColors.textLight : Colors.black87, // ✅ Исправлено
+                      color: isDark ? AppColors.textLight : Colors.black87,
                     ),
                   ),
                   IconButton(
@@ -118,10 +96,12 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: _availableIcons.map((icon) {
-                  final isSelected = _selectedIcon == icon;
+                children: IconCodeExtension.availableIcons.map((entry) {
+                  final code = entry.key;
+                  final icon = entry.value;
+                  final isSelected = _selectedIconCode == code;
                   return GestureDetector(
-                    onTap: () => setState(() => _selectedIcon = icon),
+                    onTap: () => setState(() => _selectedIconCode = code),
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
@@ -184,4 +164,9 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
       ),
     );
   }
+
+  final List<int> _availableColors = [
+    0xFF3D5A80, 0xFF4CAF50, 0xFF9C27B0, 0xFFFF5722,
+    0xFF00BCD4, 0xFF9E9E9E, 0xFFE91E63, 0xFFFFC107,
+  ];
 }

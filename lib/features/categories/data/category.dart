@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
-
+import '../../../core/utils/icon_extension.dart'; // ✅ ВЕРНО (3 уровня вверх)
 /// Модель категории расхода
 class Category {
   final String id;
   final String name;
-  final String iconCode; // Код иконки (например, 'Icons.food_bank')
+  final String iconCode; // Код иконки (например, 'restaurant')
   final int colorValue; // Цвет в формате int
 
   static const Uuid _uuid = Uuid();
@@ -17,23 +17,8 @@ class Category {
     required this.colorValue,
   }) : id = id ?? _uuid.v4();
 
-  /// Получение IconData из строки
-  IconData get iconData {
-    // Маппинг популярных иконок
-    final iconMap = {
-      'restaurant': Icons.restaurant,
-      'directions_car': Icons.directions_car,
-      'shopping_bag': Icons.shopping_bag,
-      'movie': Icons.movie,
-      'favorite': Icons.favorite,
-      'more_horiz': Icons.more_horiz,
-      'home': Icons.home,
-      'work': Icons.work,
-      'school': Icons.school,
-      'fitness_center': Icons.fitness_center,
-    };
-    return iconMap[iconCode] ?? Icons.category;
-  }
+  /// ✅ Получение IconData через extension (единое место для всех иконок)
+  IconData get iconData => iconCode.toIconData;
 
   /// Получение цвета из int
   Color get color => Color(colorValue);
