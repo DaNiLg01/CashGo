@@ -11,13 +11,16 @@ import 'package:expense_tracker/features/expenses/domain/repositories/expense_re
 import 'package:expense_tracker/features/expenses/data/repositories/expense_repository_impl.dart';
 import 'package:expense_tracker/features/expenses/domain/usecases/count_expenses_by_category.dart';
 import 'package:expense_tracker/features/expenses/domain/usecases/reassign_expenses_category.dart';
+import 'package:expense_tracker/features/stats/presentation/bloc/stats_cubit.dart';
+import 'package:expense_tracker/features/stats/presentation/bloc/stats_state.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late AppDatabase db;
 
-  setUp(() async {
+  // ✅ ОДНА БД НА ВСЕ ТЕСТЫ
+  setUpAll(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     CategoryService.init(db);
     StorageService.init(db);
@@ -35,11 +38,12 @@ void main() {
     );
   });
 
-  tearDown(() async {
-    await db.close();
-    getIt.reset();
-  });
+  // ✅ НЕ закрываем БД
+  tearDownAll(() {});
 
+  // ============================================
+  // CategoryCubit тесты
+  // ============================================
   group('CategoryCubit', () {
     late CategoryCubit cubit;
 
@@ -65,7 +69,7 @@ void main() {
 
     test('addCategory с уникальным именем эмитит CategorySaved', () async {
       final newCategory = Category(
-        name: 'ТестКатегория',
+        name: 'ТестКатегория_${DateTime.now().microsecondsSinceEpoch}',
         iconCode: 'restaurant',
         colorValue: 0xFF3D5A80,
       );
@@ -74,19 +78,20 @@ void main() {
 
       expect(cubit.state, isA<CategorySaved>(), reason: cubit.state.toString());
       final state = cubit.state as CategorySaved;
-      expect(state.categories.any((c) => c.name == 'ТестКатегория'), isTrue);
+      expect(state.categories.any((c) => c.name == newCategory.name), isTrue);
     });
 
     test('addCategory с дубликатом эмитит CategoriesError (TC-07)', () async {
+      final name = 'Уникальная_${DateTime.now().microsecondsSinceEpoch}';
       final first = Category(
-        name: 'Уникальная',
+        name: name,
         iconCode: 'restaurant',
         colorValue: 0xFF3D5A80,
       );
       await cubit.addCategory(first);
 
       final duplicate = Category(
-        name: 'Уникальная',
+        name: name,
         iconCode: 'home',
         colorValue: 0xFF4CAF50,
       );
@@ -95,13 +100,12 @@ void main() {
       expect(cubit.state, isA<CategoriesError>(), reason: cubit.state.toString());
     });
 
-    // ✅ УПРОЩЁННЫЙ ТЕСТ: проверяем только загрузку после добавления
     test('после addCategory список категорий обновляется', () async {
       await cubit.loadCategories();
       final initialCount = (cubit.state as CategoriesLoaded).categories.length;
 
       final newCat = Category(
-        name: 'Новая_${DateTime.now().millisecondsSinceEpoch}',
+        name: 'Новая_${DateTime.now().microsecondsSinceEpoch}',
         iconCode: 'home',
         colorValue: 0xFF4CAF50,
       );
@@ -114,17 +118,73 @@ void main() {
 
     test('getExpensesCount возвращает 0 для новой категории', () async {
       final newCat = Category(
-        name: 'БезРасходов',
+        name: 'БезРасходов_${DateTime.now().microsecondsSinceEpoch}',
         iconCode: 'home',
         colorValue: 0xFF4CAF50,
       );
       await cubit.addCategory(newCat);
       final saved = cubit.state as CategorySaved;
-      final created = saved.categories.firstWhere((c) => c.name == 'БезРасходов');
+      final created = saved.categories.firstWhere((c) => c.name == newCat.name);
 
       final count = await cubit.getExpensesCount(created.id);
 
       expect(count, 0);
+    });
+  });
+
+  // ============================================
+  // StatsCubit тесты
+  // ============================================
+  group('StatsCubit', () {
+    late StatsCubit cubit;
+
+    setUp(() {
+      cubit = StatsCubit();
+    });
+
+    tearDown(() async {
+      await cubit.close();
+    });
+
+    test('начальное состояние — StatsInitial', () {
+      expect(cubit.state, isA<StatsInitial>());
+    });
+
+    test('loadStats эмитит StatsLoaded', () async {
+      await cubit.loadStats();
+
+      expect(cubit.state, isA<StatsLoaded>(), reason: cubit.state.toString());
+      final state = cubit.state as StatsLoaded;
+      expect(state.period, StatsPeriod.week);
+    });
+
+    test('changePeriod(month) меняет период', () async {
+      await cubit.changePeriod(StatsPeriod.month);
+
+      expect(cubit.state, isA<StatsLoaded>(), reason: cubit.state.toString());
+      final state = cubit.state as StatsLoaded;
+      expect(state.period, StatsPeriod.month);
+    });
+
+    test('changePeriod(week) возвращает период неделя', () async {
+      await cubit.changePeriod(StatsPeriod.month);
+      await cubit.changePeriod(StatsPeriod.week);
+
+      final state = cubit.state as StatsLoaded;
+      expect(state.period, StatsPeriod.week);
+    });
+
+    test('totalAmount — неотрицательное число', () async {
+      await cubit.loadStats();
+
+      final state = cubit.state as StatsLoaded;
+      expect(state.totalAmount, greaterThanOrEqualTo(0));
+    });
+
+    test('StatsPeriod.label возвращает правильные строки', () {
+      expect(StatsPeriod.week.label, 'Неделя');
+      expect(StatsPeriod.month.label, 'Месяц');
+      expect(StatsPeriod.custom.label, 'Произвольный');
     });
   });
 }
