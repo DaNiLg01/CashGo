@@ -3,18 +3,20 @@ import '../../../../core/di/service_locator.dart';
 import '../../../../core/exceptions/app_exception.dart';
 import '../../../expenses/domain/usecases/count_expenses_by_category.dart';
 import '../../../expenses/domain/usecases/reassign_expenses_category.dart';
+import '../../domain/repositories/category_repository.dart';
 import '../../data/category.dart';
-import '../../data/category_service.dart';
 import 'categories_state.dart';
 
 class CategoryCubit extends Cubit<CategoriesState> {
-  CategoryCubit() : super(const CategoriesInitial());
+  final CategoryRepository _categoryRepository;
+
+  CategoryCubit(this._categoryRepository) : super(const CategoriesInitial());
 
   /// Загрузить все категории
   Future<void> loadCategories() async {
     try {
       emit(const CategoriesInitial());
-      final categories = await CategoryService.loadCategories();
+      final categories = await _categoryRepository.loadCategories();
       emit(CategoriesLoaded(categories));
     } catch (e) {
       emit(CategoriesError('Не удалось загрузить категории: $e'));
@@ -24,8 +26,8 @@ class CategoryCubit extends Cubit<CategoriesState> {
   /// Добавить новую категорию
   Future<void> addCategory(Category category) async {
     try {
-      await CategoryService.addCategory(category);
-      final categories = await CategoryService.loadCategories();
+      await _categoryRepository.addCategory(category);
+      final categories = await _categoryRepository.loadCategories();
       emit(CategorySaved(categories));
     } on DatabaseException catch (e) {
       emit(CategoriesError(e.message));
@@ -37,8 +39,8 @@ class CategoryCubit extends Cubit<CategoriesState> {
   /// Обновить существующую категорию
   Future<void> updateCategory(Category category) async {
     try {
-      await CategoryService.updateCategory(category);
-      final categories = await CategoryService.loadCategories();
+      await _categoryRepository.updateCategory(category);
+      final categories = await _categoryRepository.loadCategories();
       emit(CategorySaved(categories));
     } on DatabaseException catch (e) {
       emit(CategoriesError(e.message));
@@ -57,7 +59,7 @@ class CategoryCubit extends Cubit<CategoriesState> {
 
       if (count > 0) {
         // Находим категорию "Другое"
-        final categories = await CategoryService.loadCategories();
+        final categories = await _categoryRepository.loadCategories();
         final otherCategory = categories.firstWhere(
               (c) => c.name == 'Другое',
           orElse: () => categories.last,
@@ -68,8 +70,8 @@ class CategoryCubit extends Cubit<CategoriesState> {
       }
 
       // Удаляем категорию
-      await CategoryService.deleteCategory(id);
-      final categories = await CategoryService.loadCategories();
+      await _categoryRepository.deleteCategory(id);
+      final categories = await _categoryRepository.loadCategories();
       emit(CategoryDeleted(categories));
     } catch (e) {
       emit(CategoriesError('Не удалось удалить категорию: $e'));

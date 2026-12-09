@@ -4,7 +4,11 @@ import '../../features/expenses/data/services/storage_service.dart';
 import '../../features/categories/data/category_service.dart';
 import '../../features/expenses/domain/repositories/expense_repository.dart';
 import '../../features/expenses/data/repositories/expense_repository_impl.dart';
-import '../../features/stats/presentation/bloc/stats_cubit.dart'; // ✅ ДОБАВЬ
+import '../../features/categories/domain/repositories/category_repository.dart';
+import '../../features/categories/data/repositories/category_repository_impl.dart';
+import '../../features/stats/presentation/bloc/stats_cubit.dart';
+import '../../features/categories/presentation/bloc/category_cubit.dart';
+
 // Импорты Use Cases
 import '../../features/expenses/domain/usecases/get_expenses.dart';
 import '../../features/expenses/domain/usecases/add_expense.dart';
@@ -12,9 +16,6 @@ import '../../features/expenses/domain/usecases/update_expense.dart';
 import '../../features/expenses/domain/usecases/delete_expense.dart';
 import '../../features/expenses/domain/usecases/reassign_expenses_category.dart';
 import '../../features/expenses/domain/usecases/count_expenses_by_category.dart';
-
-// Импорт CategoryCubit
-import '../../features/categories/presentation/bloc/category_cubit.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -33,8 +34,9 @@ Future<void> setupServiceLocator() async {
     return CategoryService();
   });
 
-  // 3. Репозиторий
+  // 3. Репозитории
   getIt.registerLazySingleton<ExpenseRepository>(() => ExpenseRepositoryImpl());
+  getIt.registerLazySingleton<CategoryRepository>(() => CategoryRepositoryImpl());
 
   // 4. Use Cases
   getIt.registerFactory<GetExpenses>(() => GetExpenses(getIt<ExpenseRepository>()));
@@ -45,12 +47,13 @@ Future<void> setupServiceLocator() async {
   getIt.registerFactory<CountExpensesByCategory>(() => CountExpensesByCategory(getIt<ExpenseRepository>()));
 
   // 5. Cubit'ы
-  getIt.registerFactory<CategoryCubit>(() => CategoryCubit());
-  getIt.registerFactory<StatsCubit>(() => StatsCubit()); // ✅ ДОБАВЬ ЭТУ СТРОКУ
+  getIt.registerFactory<CategoryCubit>(() => CategoryCubit(getIt<CategoryRepository>()));
+  getIt.registerFactory<StatsCubit>(() => StatsCubit(getIt<ExpenseRepository>(), getIt<CategoryRepository>()));
 
   // 6. Принудительная инициализация синглтонов
   getIt<AppDatabase>();
   getIt<StorageService>();
   getIt<CategoryService>();
   getIt<ExpenseRepository>();
+  getIt<CategoryRepository>();
 }

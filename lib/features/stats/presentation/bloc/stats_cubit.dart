@@ -1,24 +1,25 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/di/service_locator.dart';
-import '../../../expenses/data/services/storage_service.dart';
-import '../../../categories/data/category_service.dart';
+import '../../../expenses/domain/repositories/expense_repository.dart';
+import '../../../categories/domain/repositories/category_repository.dart';
 import '../../data/stats_service.dart';
 import 'stats_state.dart';
 
 class StatsCubit extends Cubit<StatsState> {
-  StatsCubit() : super(const StatsInitial());
+  final ExpenseRepository _expenseRepository;
+  final CategoryRepository _categoryRepository;
+
+  StatsCubit(this._expenseRepository, this._categoryRepository)
+      : super(const StatsInitial());
 
   StatsPeriod _currentPeriod = StatsPeriod.week;
 
-  /// Загрузить статистику
   Future<void> loadStats() async {
     try {
       emit(const StatsInitial());
 
-      final expenses = await StorageService.loadExpenses();
-      final categories = await CategoryService.loadCategories();
+      final expenses = await _expenseRepository.getExpenses();
+      final categories = await _categoryRepository.loadCategories();
 
-      // Вычисляем даты начала и конца периода
       final now = DateTime.now();
       DateTime? startDate;
       DateTime? endDate;
@@ -33,7 +34,6 @@ class StatsCubit extends Cubit<StatsState> {
           endDate = now;
           break;
         case StatsPeriod.custom:
-        // Для произвольного периода можно добавить выбор дат через UI
           startDate = null;
           endDate = null;
           break;
@@ -65,12 +65,10 @@ class StatsCubit extends Cubit<StatsState> {
     }
   }
 
-  /// Сменить период
   Future<void> changePeriod(StatsPeriod period) async {
     _currentPeriod = period;
     await loadStats();
   }
 
-  /// Получить текущий период
   StatsPeriod get currentPeriod => _currentPeriod;
 }
