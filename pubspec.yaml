@@ -35,8 +35,32 @@ dev_dependencies:
   drift_dev: ^2.20.0
   build_runner: ^2.4.11
 
+  # ✅ НОВОЕ: Иконка приложения и сплеш-скрин
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.1
+
 flutter:
   uses-material-design: true
+
+  # ✅ НОВОЕ: Папка с ассетами
+  assets:
+    - assets/
+
+# ✅ НОВОЕ: Конфиг иконки приложения
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon.png"
+  adaptive_icon_background: "#3D5A80"
+  adaptive_icon_foreground: "assets/icon.png"
+
+# ✅ НОВОЕ: Конфиг сплеш-скрина
+flutter_native_splash:
+  color: "#3D5A80"
+  image: "assets/icon.png"
+  android_12:
+    color: "#3D5A80"
+    image: "assets/icon.png"
 
 hooks:
   user_defines:
